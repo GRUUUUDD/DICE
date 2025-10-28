@@ -9,14 +9,14 @@ public sealed class JsonFileGameRepository : IGameRepository
 
 	public JsonFileGameRepository(string basePath = "data")
 	{
-		_basePath = basePath;
-		Directory.CreateDirectory(_basePath);
+		_basePath = Path.GetFullPath(basePath);
 	}
 
 	public async Task SaveAsync(object gameState, string key)
 	{
+		Directory.CreateDirectory(_basePath);
 		var filePath = Path.Combine(_basePath, $"{key}.json");
-		var json = JsonSerializer.Serialize(gameState);
+		var json = JsonSerializer.Serialize(gameState, new JsonSerializerOptions { WriteIndented = true });
 		await File.WriteAllTextAsync(filePath, json);
 	}
 
@@ -27,5 +27,18 @@ public sealed class JsonFileGameRepository : IGameRepository
 
 		var json = await File.ReadAllTextAsync(filePath);
 		return JsonSerializer.Deserialize<object>(json);
+	}
+
+	public Task<bool> ExistsAsync(string key)
+	{
+		var filePath = Path.Combine(_basePath, $"{key}.json");
+		return Task.FromResult(File.Exists(filePath));
+	}
+
+	public Task DeleteAsync(string key)
+	{
+		var filePath = Path.Combine(_basePath, $"{key}.json");
+		if (File.Exists(filePath)) File.Delete(filePath);
+		return Task.CompletedTask;
 	}
 }
