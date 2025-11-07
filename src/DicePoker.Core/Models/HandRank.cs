@@ -11,3 +11,9 @@ public enum HandCategory
 	FourOfAKind = 7,
 	FiveOfAKind = 8
 }
+
+public sealed record HandRank(HandCategory Category, int Primary, int Secondary, int[] Kickers)
+{
+	public int ScoreValue =>
+		((int)Category * 1_000_000) + (Primary * 10_000) + (Secondary * 100) + Kickers.Sum();
+}
