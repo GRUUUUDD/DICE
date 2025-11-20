@@ -11,6 +11,9 @@ public sealed class DiceHand
 		_dice = Enumerable.Range(0, diceCount).Select(_ => new Die()).ToList();
 	}
 
+	/// <summary>
+	/// Создает руку с заданными значениями костей (для восстановления состояния)
+	/// </summary>
 	public DiceHand(int[] values)
 	{
 		if (values == null || values.Length == 0)
@@ -35,3 +38,5 @@ public sealed class DiceHand
 		}
 	}
 }
+
+
