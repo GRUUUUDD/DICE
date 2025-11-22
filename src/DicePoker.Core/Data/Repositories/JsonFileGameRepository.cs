@@ -1,5 +1,6 @@
 using System.Text.Json;
 using DicePoker.Core.Data.Abstractions;
+using DicePoker.Core.Game;
 
 namespace DicePoker.Core.Data.Repositories;
 
@@ -16,7 +17,21 @@ public sealed class JsonFileGameRepository : IGameRepository
 	{
 		Directory.CreateDirectory(_basePath);
 		var filePath = Path.Combine(_basePath, $"{key}.json");
-		var json = JsonSerializer.Serialize(gameState, new JsonSerializerOptions { WriteIndented = true });
+
+		string json;
+		if (gameState is GameSnapshot snapshot)
+		{
+			json = JsonSerializer.Serialize(snapshot, new JsonSerializerOptions { WriteIndented = true });
+		}
+		else if (gameState is string str)
+		{
+			json = str;
+		}
+		else
+		{
+			json = JsonSerializer.Serialize(gameState, new JsonSerializerOptions { WriteIndented = true });
+		}
+
 		await File.WriteAllTextAsync(filePath, json);
 	}
 
@@ -26,7 +41,14 @@ public sealed class JsonFileGameRepository : IGameRepository
 		if (!File.Exists(filePath)) return null;
 
 		var json = await File.ReadAllTextAsync(filePath);
-		return JsonSerializer.Deserialize<object>(json);
+		try
+		{
+			return JsonSerializer.Deserialize<GameSnapshot>(json);
+		}
+		catch
+		{
+			return json;
+		}
 	}
 
 	public Task<bool> ExistsAsync(string key)
