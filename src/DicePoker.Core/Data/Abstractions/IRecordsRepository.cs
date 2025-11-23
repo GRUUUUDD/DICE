@@ -8,4 +8,7 @@ public interface IRecordsRepository
 	Task ClearAsync();
 }
 
-public sealed record RecordEntry(string PlayerName, int Score);
+public sealed record RecordEntry(string PlayerName, int Score)
+{
+	public override string ToString() => $"{PlayerName}: {Score}";
+}
