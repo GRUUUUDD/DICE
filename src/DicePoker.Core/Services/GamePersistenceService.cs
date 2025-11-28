@@ -1,6 +1,5 @@
 using DicePoker.Core.Data.Abstractions;
 using DicePoker.Core.Game;
-using System.Text.Json;
 
 namespace DicePoker.Core.Services;
 
@@ -11,23 +10,20 @@ public sealed class GamePersistenceService
 
 	public GamePersistenceService(IGameRepository repository)
 	{
-		_repository = repository;
+		_repository = repository ?? throw new ArgumentNullException(nameof(repository));
 	}
 
 	public async Task SaveGameAsync(GameState state, string? saveKey = null)
 	{
+		if (state == null) throw new ArgumentNullException(nameof(state));
+
 		var snapshot = GameSnapshot.FromState(state);
-		var json = JsonSerializer.Serialize(snapshot);
-		await _repository.SaveAsync(json, saveKey ?? DefaultSaveKey);
+		await _repository.SaveAsync(snapshot, saveKey ?? DefaultSaveKey);
 	}
 
 	public async Task<GameState?> LoadGameAsync(string? saveKey = null)
 	{
-		var obj = await _repository.LoadAsync(saveKey ?? DefaultSaveKey);
-		if (obj == null) return null;
-
-		var json = obj.ToString();
-		var snapshot = JsonSerializer.Deserialize<GameSnapshot>(json ?? "");
+		var snapshot = await _repository.LoadAsync(saveKey ?? DefaultSaveKey);
 		return snapshot?.ToState();
 	}
 
