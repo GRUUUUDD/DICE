@@ -1,3 +1,6 @@
+using System.Text.Json;
+using DicePoker.Core.Models;
+
 namespace DicePoker.Core.Game;
 
 public sealed class GameSnapshot
@@ -10,6 +13,8 @@ public sealed class GameSnapshot
 	public int[] Dice { get; init; } = Array.Empty<int>();
 	public int RerollsLeft { get; init; }
 	public int TurnNumber { get; init; }
+	public int SecondsPerMove { get; init; }
+	public List<string> History { get; init; } = new();
 
 	public static GameSnapshot FromState(GameState state)
 	{
@@ -22,15 +27,23 @@ public sealed class GameSnapshot
 			CurrentPlayerIndex = state.CurrentPlayerIndex,
 			Dice = state.Hand.Values(),
 			RerollsLeft = state.RerollsLeft,
-			TurnNumber = state.TurnNumber
+			TurnNumber = state.TurnNumber,
+			SecondsPerMove = state.SecondsPerMove,
+			History = state.History.ToList()
 		};
 	}
 
 	public GameState ToState()
 	{
-		var state = new GameState(Player1Name, Player2Name);
-		state.Player1.AddScore(Player1Score);
-		state.Player2.AddScore(Player2Score);
-		return state;
+		var p1 = new Player(Player1Name);
+		var p2 = new Player(Player2Name);
+		if (Player1Score != 0) p1.AddScore(Player1Score);
+		if (Player2Score != 0) p2.AddScore(Player2Score);
+
+		var hand = Dice.Length > 0
+			? new Models.DiceHand(Dice)
+			: new Models.DiceHand();
+
+		return new GameState(p1, p2, CurrentPlayerIndex, hand, RerollsLeft, TurnNumber, SecondsPerMove, History);
 	}
 }
