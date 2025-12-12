@@ -10,9 +10,9 @@ using DicePoker.Core.Services;
 Console.OutputEncoding = Encoding.UTF8;
 
 // Настройка путей к директориям для хранения данных
-var savesDir = Path.Combine(AppContext.BaseDirectory, "data");
-var saveFilePath = Path.Combine(savesDir, "save.json");
-var recordsFilePath = Path.Combine(savesDir, "records.json");
+string savesDir = Path.Combine(AppContext.BaseDirectory, "data");
+string saveFilePath = Path.Combine(savesDir, "save.json");
+string recordsFilePath = Path.Combine(savesDir, "records.json");
 
 // Dependency Injection: инициализируем репозитории и бизнес-сервисы
 // Репозитории работают с хранилищем (файловая система)
@@ -20,8 +20,8 @@ var recordsFilePath = Path.Combine(savesDir, "records.json");
 IGameRepository gameRepository = new JsonFileGameRepository(savesDir);
 IRecordsRepository recordsRepository = new JsonFileRecordsRepository(recordsFilePath);
 
-var gamePersistenceService = new GamePersistenceService(gameRepository);
-var recordsService = new RecordsManagementService(recordsRepository, topCount: 10);
+GamePersistenceService gamePersistenceService = new GamePersistenceService(gameRepository);
+RecordsManagementService recordsService = new RecordsManagementService(recordsRepository, topCount: 10);
 
 /// <summary>
 /// Главный цикл приложения - обработка выбора пользователя в главном меню
@@ -35,7 +35,7 @@ while (true)
 	Console.WriteLine("3) Таблица рекордов");
 	Console.WriteLine("4) Выход");
 	Console.Write("\nВыбор: ");
-	var choice = Console.ReadLine();
+    string? choice = Console.ReadLine();
 	switch (choice)
 	{
 		case "1":
@@ -79,16 +79,16 @@ void StartNewGame()
 	
 	// Запрашиваем имена двух игроков
 	Console.Write("Имя игрока 1: ");
-	var p1 = Console.ReadLine() ?? "Игрок 1";
+    string p1 = Console.ReadLine() ?? "Игрок 1";
 	Console.Write("Имя игрока 2: ");
-	var p2 = Console.ReadLine() ?? "Игрок 2";
+    string p2 = Console.ReadLine() ?? "Игрок 2";
 	
 	// Запрашиваем опциональное ограничение времени на ход
 	Console.Write("Ограничение времени на ход (сек, 0 = без ограничения): ");
-	int.TryParse(Console.ReadLine(), out var secondsPerMove);
-	
-	// Создаем новое состояние игры и запускаем основной цикл
-	var state = new GameState(p1, p2, secondsPerMove);
+	int.TryParse(Console.ReadLine(), out int secondsPerMove);
+
+    // Создаем новое состояние игры и запускаем основной цикл
+    GameState state = new GameState(p1, p2, secondsPerMove);
 	RunGameLoop(state).GetAwaiter().GetResult();
 }
 
@@ -98,8 +98,8 @@ void StartNewGame()
 /// </summary>
 async Task LoadAndResume()
 {
-	// Проверяем, существует ли сохранение
-	var hasSave = await gamePersistenceService.HasSavedGameAsync();
+    // Проверяем, существует ли сохранение
+    bool hasSave = await gamePersistenceService.HasSavedGameAsync();
 	if (!hasSave)
 	{
 		Console.WriteLine("\nНет сохранения. Нажмите Enter.");
@@ -107,8 +107,8 @@ async Task LoadAndResume()
 		return;
 	}
 
-	// Загружаем сохраненное состояние игры
-	var state = await gamePersistenceService.LoadGameAsync();
+    // Загружаем сохраненное состояние игры
+    GameState? state = await gamePersistenceService.LoadGameAsync();
 	if (state == null)
 	{
 		Console.WriteLine("\nОшибка загрузки сохранения. Нажмите Enter.");
@@ -128,9 +128,9 @@ async Task ShowRecords()
 {
 	Console.Clear();
 	PrintHeader();
-	
-	// Получаем список лучших рекордов
-	var list = await recordsService.GetTopRecordsAsync();
+
+    // Получаем список лучших рекордов
+    IReadOnlyList<RecordEntry> list = await recordsService.GetTopRecordsAsync();
 	if (list.Count == 0)
 	{
 		// Если рекордов нет, выводим соответствующее сообщение
@@ -141,21 +141,23 @@ async Task ShowRecords()
 		// Выводим таблицу рекордов
 		Console.WriteLine("\n=== Топ-10 рекордов ===\n");
 		int i = 1;
-		foreach (var r in list)
+		foreach (RecordEntry r in list)
 		{
 			// Форматируем вывод: номер, имя игрока и его счет
 			Console.WriteLine($"{i,2}. {r.PlayerName,-16}  {r.Score,8}");
 			i++;
 		}
 
-		// Дополнительно показываем статистику рекордов
-		var stats = await recordsService.GetStatisticsAsync();
+        // Дополнительно показываем статистику рекордов
+        RecordsStatistics stats = await recordsService.GetStatisticsAsync();
 		Console.WriteLine($"\nВсего записей: {stats.TotalRecords}");
 		Console.WriteLine($"Наивысший счет: {stats.HighestScore}");
 		Console.WriteLine($"Средний счет: {stats.AverageScore}");
 		if (stats.TopPlayer != null)
-			Console.WriteLine($"Лидер: {stats.TopPlayer}");
-	}
+        {
+            Console.WriteLine($"Лидер: {stats.TopPlayer}");
+        }
+    }
 	
 	// Ждем нажатия Enter для возврата в меню
 	Console.WriteLine("\nEnter чтобы вернуться в меню.");
@@ -169,8 +171,8 @@ async Task ShowRecords()
 /// </summary>
 async Task RunGameLoop(GameState state)
 {
-	// Стек для отката последнего сделанного переброса (функция undo)
-	var undoStack = new Stack<GameSnapshot>();
+    // Стек для отката последнего сделанного переброса (функция undo)
+    Stack<GameSnapshot> undoStack = new Stack<GameSnapshot>();
 	
 	while (true)
 	{
@@ -228,8 +230,8 @@ async Task RunGameLoop(GameState state)
 					// Сохраняем текущее состояние в стек для отката
 					undoStack.Push(GameSnapshot.FromState(state));
 					Console.Write("Введите индексы костей для переброса (0-4, через пробел): ");
-					var input = Console.ReadLine() ?? "";
-					var indices = ParseIndices(input);
+                    string input = Console.ReadLine() ?? "";
+                    int[] indices = ParseIndices(input);
 					state.Reroll(indices);
 					break;
 				case "2":
@@ -249,7 +251,7 @@ async Task RunGameLoop(GameState state)
 					// Отменить последний переброс (если возможно)
 					if (undoStack.Count > 0)
 					{
-						var snap = undoStack.Pop();
+                        GameSnapshot snap = undoStack.Pop();
 						state = snap.ToState();
 						Console.WriteLine("Откат выполнен.");
 					}
@@ -280,9 +282,9 @@ async Task RunGameLoop(GameState state)
 			PrintHeader();
 			PrintScores(state);
 			Console.WriteLine("\nИгра завершена!");
-			
-			// Определяем победителя
-			var winner = state.Player1.Score == state.Player2.Score
+
+            // Определяем победителя
+            string winner = state.Player1.Score == state.Player2.Score
 				? "Ничья"
 				: (state.Player1.Score > state.Player2.Score ? state.Player1.Name : state.Player2.Name);
 			Console.WriteLine($"Победитель: {winner}");
@@ -304,8 +306,8 @@ async Task RunGameLoop(GameState state)
 /// </summary>
 void FinalizeTurn(GameState state)
 {
-	// Завершаем ход, подсчитываем комбинацию и добавляем очки к счету игрока
-	var rank = state.EndTurnAndScore();
+    // Завершаем ход, подсчитываем комбинацию и добавляем очки к счету игрока
+    HandRank rank = state.EndTurnAndScore();
 	Console.WriteLine($"\nКомбинация: {rank.Category}, очки: {rank.ScoreValue}");
 	Console.WriteLine("Enter для продолжения...");
 	Console.ReadLine();
@@ -319,7 +321,7 @@ void ShowHistory(GameState state)
 {
 	Console.WriteLine("\nИстория:");
 	// Берем последние 20 записей истории
-	foreach (var h in state.History.TakeLast(20))
+	foreach (string? h in state.History.TakeLast(20))
 	{
 		Console.WriteLine(h);
 	}
@@ -340,9 +342,9 @@ void PrintScores(GameState state)
 /// </summary>
 string? ReadLineWithTimeout(int seconds)
 {
-	var line = new StringBuilder();
-	// Вычисляем время истечения: текущее время + указанное количество секунд
-	var end = DateTime.UtcNow.AddSeconds(seconds);
+    StringBuilder line = new StringBuilder();
+    // Вычисляем время истечения: текущее время + указанное количество секунд
+    DateTime end = DateTime.UtcNow.AddSeconds(seconds);
 	
 	// Цикл проверки доступных клавиш с небольшой задержкой
 	while (DateTime.UtcNow < end)
@@ -350,11 +352,14 @@ string? ReadLineWithTimeout(int seconds)
 		// Проверяем, была ли нажата клавиша
 		if (Console.KeyAvailable)
 		{
-			var key = Console.ReadKey(true);
+            ConsoleKeyInfo key = Console.ReadKey(true);
 			// Если нажат Enter, возвращаем введенную строку
-			if (key.Key == ConsoleKey.Enter) return line.ToString();
-			// Если нажат Backspace, удаляем последний символ
-			if (key.Key == ConsoleKey.Backspace && line.Length > 0)
+			if (key.Key == ConsoleKey.Enter)
+            {
+                return line.ToString();
+            }
+            // Если нажат Backspace, удаляем последний символ
+            if (key.Key == ConsoleKey.Backspace && line.Length > 0)
 			{
 				line.Length--;
 				Console.Write("\b \b");
@@ -381,9 +386,8 @@ int[] ParseIndices(string input)
 {
 	// Разбиваем строку по пробелам, парсим каждую часть в число
 	// Фильтруем: берем только корректные индексы (0-4), удаляем дубликаты
-	return input.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-		.Select(s => int.TryParse(s, out var i) ? i : -1)
+	return [.. input.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+		.Select(s => int.TryParse(s, out int i) ? i : -1)
 		.Where(i => i >= 0 && i < 5)
-		.Distinct()
-		.ToArray();
+		.Distinct()];
 }
