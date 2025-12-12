@@ -15,3 +15,5 @@ public sealed class Player
 		Score += score;
 	}
 }
+
+
