@@ -8,3 +8,9 @@
 /Data/
 **/bin/**/data/
 **/bin/**/Data/
+
+# JSON файлы данных
+**/data/*.json
+**/Data/*.json
+# Но разрешаем csproj
+!*.csproj
